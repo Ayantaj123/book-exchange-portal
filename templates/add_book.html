@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="form-wrapper">
+    <h2>List a New Book</h2>
+    <!-- Note the added enctype attribute here -->
+    <form method="POST" enctype="multipart/form-data">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="btn-primary">Submit Book</button>
+    </form>
+</div>
+{% endblock %}

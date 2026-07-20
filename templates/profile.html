@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="form-wrapper">
+    <h2>Your Profile</h2>
+    
+    <div style="text-align: center; margin-bottom: 2rem;">
+        {% if profile.avatar %}
+            <img src="{{ profile.avatar.url }}" alt="Avatar" style="width: 150px; height: 150px; border-radius: 50%; object-fit: cover; border: 3px solid #3498db;">
+        {% else %}
+            <div style="width: 150px; height: 150px; border-radius: 50%; background: #ccc; margin: 0 auto; display: flex; align-items: center; justify-content: center; color: white; font-size: 1.2rem;">No Avatar</div>
+        {% endif %}
+        
+        <h3 style="margin-top: 1rem;">{{ user.username }}</h3>
+        <p style="color: #7f8c8d;">
+            {% if profile.location %} 📍 {{ profile.location }} {% else %} Location not set {% endif %}
+        </p>
+    </div>
+
+    <hr style="margin-bottom: 1.5rem; border: 0; border-top: 1px solid #eee;">
+
+    <h3>Edit Details</h3>
+    <form method="POST" enctype="multipart/form-data">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="btn-primary">Save Profile</button>
+    </form>
+</div>
+{% endblock %}

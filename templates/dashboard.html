@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<h2>Welcome, {{ user.username }}</h2>
+<hr>
+
+<!-- Approved Exchanges (NEW SECTION) -->
+<div style="margin-top: 2rem; background: #d4edda; padding: 1.5rem; border-radius: 8px; border: 1px solid #c3e6cb;">
+    <h3 style="color: #155724;">Approved Exchanges (Ready to Swap!)</h3>
+    
+    <!-- People who accepted your requests -->
+    {% for req in accepted_outgoing %}
+        <div style="margin-top: 1rem;">
+            <p>✅ <strong>{{ req.book.owner.username }}</strong> accepted your request for <strong>{{ req.book.title }}</strong>.</p>
+            <p>📧 Contact them at: <strong><a href="mailto:{{ req.book.owner.email }}">{{ req.book.owner.email }}</a></strong></p>
+        </div>
+    {% endfor %}
+
+    <!-- Requests you accepted -->
+    {% for req in accepted_incoming %}
+        <div style="margin-top: 1rem;">
+            <p>✅ You agreed to give <strong>{{ req.book.title }}</strong> to <strong>{{ req.requester.username }}</strong>.</p>
+            <p>📧 Contact them at: <strong><a href="mailto:{{ req.requester.email }}">{{ req.requester.email }}</a></strong></p>
+        </div>
+    {% endfor %}
+
+    {% if not accepted_outgoing and not accepted_incoming %}
+        <p>No approved exchanges right now.</p>
+    {% endif %}
+</div>
+
+<!-- Incoming Requests Section -->
+<div style="margin-top: 2rem; background: #e8f4f8; padding: 1.5rem; border-radius: 8px;">
+    <h3>Incoming Exchange Requests</h3>
+    {% for req in incoming_requests %}
+        <div style="margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid #ccc;">
+            <p><strong>{{ req.requester.username }}</strong> wants your book: <strong>{{ req.book.title }}</strong></p>
+            <form action="{% url 'manage_request' req.id 'accept' %}" method="POST" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit" class="btn-secondary">Accept</button>
+            </form>
+            <form action="{% url 'manage_request' req.id 'reject' %}" method="POST" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit" style="background: #e74c3c;" class="btn-primary">Reject</button>
+            </form>
+        </div>
+    {% empty %}
+        <p>No pending requests for your books.</p>
+    {% endfor %}
+</div>
+
+<!-- Outgoing Requests Section -->
+<div style="margin-top: 2rem;">
+    <h3>Your Pending Requests</h3>
+    <ul>
+        {% for req in outgoing_requests %}
+            <li>You requested <strong>{{ req.book.title }}</strong> - Status: <strong>{{ req.status }}</strong></li>
+        {% empty %}
+            <li>You haven't requested any books yet.</li>
+        {% endfor %}
+    </ul>
+</div>
+
+<!-- Existing Books Section -->
+<h3 style="margin-top: 2rem;">Your Listed Books</h3>
+<div class="book-grid">
+    {% for book in user_books %}
+        <div class="card">
+            <!-- Render the image if it exists -->
+            {% if book.cover_image %}
+                <img src="{{ book.cover_image.url }}" alt="{{ book.title }} cover" class="book-cover">
+            {% endif %}
+            
+            <h3>{{ book.title }}</h3>
+            <p><strong>Author:</strong> {{ book.author }}</p>
+            <p>Status: {% if book.is_available %} Available {% else %} Exchanged/Unavailable {% endif %}</p>
+        </div>
+    {% empty %}
+        <p>You haven't listed any books yet.</p>
+        <a href="{% url 'add_book' %}" class="btn-primary">List a Book</a>
+    {% endfor %}
+</div>
+{% endblock %}

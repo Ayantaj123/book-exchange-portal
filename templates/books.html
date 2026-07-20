@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="flex-header">
+    <h2>Available Books</h2>
+    <form method="GET" action="{% url 'books' %}" class="search-form">
+        <input type="text" name="q" placeholder="Search title or author..." value="{{ query }}" class="form-control" style="width: auto; display: inline-block; margin-bottom: 0;">
+        
+        <select name="genre" class="form-control" style="width: auto; display: inline-block; margin-bottom: 0;">
+            <option value="">All Genres</option>
+            {% for g in genres %}
+                <option value="{{ g }}" {% if g == selected_genre %}selected{% endif %}>{{ g }}</option>
+            {% endfor %}
+        </select>
+
+        <button type="submit" class="btn-primary" style="margin-top: 0;">Search</button>
+        
+        {% if query or selected_genre %}
+            <a href="{% url 'books' %}" class="btn-secondary" style="margin-top: 0; margin-left: 0.5rem;">Clear</a>
+        {% endif %}
+    </form>
+</div>
+
+<div class="book-grid">
+    {% for book in books %}
+        <div class="card">
+            {% if book.cover_image %}
+                <img src="{{ book.cover_image.url }}" alt="{{ book.title }} cover" class="book-cover">
+            {% endif %}
+            
+            <h3>{{ book.title }}</h3>
+            <p><strong>Author:</strong> {{ book.author }}</p>
+            <p><span style="background: #e1e8ed; padding: 2px 6px; border-radius: 4px; font-size: 0.85rem;">{{ book.genre }}</span></p>
+            <p style="margin-top: 0.5rem;">{{ book.description }}</p>
+            <p><small>Owner: {{ book.owner.username }}</small></p>
+            
+            {% if user.is_authenticated and book.owner != user %}
+                <form action="{% url 'request_exchange' book.id %}" method="POST" class="ajax-request-form">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-secondary request-btn">Request Exchange</button>
+                </form>
+            {% elif not user.is_authenticated %}
+                <p><small><a href="{% url 'login' %}">Login</a> to request this book.</small></p>
+            {% endif %}
+        </div>
+    {% empty %}
+        <p>No books found matching your criteria.</p>
+    {% endfor %}
+</div>
+
+<!-- JavaScript for AJAX form submission -->
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const forms = document.querySelectorAll('.ajax-request-form');
+        
+        forms.forEach(form => {
+            form.addEventListener('submit', function(e) {
+                e.preventDefault(); // Stop the page from reloading
+                
+                const url = this.action;
+                const formData = new FormData(this);
+                const button = this.querySelector('.request-btn');
+                
+                // Temporarily disable button to prevent double-clicks
+                button.disabled = true;
+                button.textContent = 'Sending...';
+                
+                fetch(url, {
+                    method: 'POST',
+                    body: formData,
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRFToken': formData.get('csrfmiddlewaretoken')
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        button.textContent = 'Requested ✓';
+                        button.style.backgroundColor = '#95a5a6'; // Change color to indicate success
+                    } else {
+                        button.textContent = 'Error';
+                        button.disabled = false;
+                        alert(data.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    button.textContent = 'Request Exchange';
+                    button.disabled = false;
+                });
+            });
+        });
+    });
+</script>
+{% endblock %}
